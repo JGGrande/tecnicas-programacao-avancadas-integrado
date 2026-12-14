@@ -16,6 +16,7 @@ function formatarAluno(aluno: any) {
     email: aluno.email,
     matricula: aluno.matricula,
     dataNascimento: aluno.dataNascimento,
+    tipo: aluno.tipo,
   };
 }
 
@@ -38,6 +39,10 @@ app.post('/alunos', async (req, res) => {
       res.status(400).json({ mensagem: 'Data de nascimento deve estar no formato YYYY-MM-DD' });
       return;
     }
+    if (corpo.tipo !== undefined && corpo.tipo !== 'NORMAL' && corpo.tipo !== 'BOLSISTA') {
+      res.status(400).json({ mensagem: 'Tipo deve ser NORMAL ou BOLSISTA' });
+      return;
+    }
 
     const alunoComEmail = await Aluno.findOne({ where: { email: corpo.email } });
     if (alunoComEmail) {
@@ -54,6 +59,7 @@ app.post('/alunos', async (req, res) => {
           email: corpo.email,
           matricula: corpo.matricula,
           dataNascimento: corpo.dataNascimento,
+          tipo: corpo.tipo || 'NORMAL',
         });
         console.log('criou aluno ' + aluno.id);
         res.status(201).json(formatarAluno(aluno));
@@ -130,6 +136,12 @@ app.put('/alunos/:id', async (req, res) => {
         return;
       }
     }
+    if (corpo.tipo !== undefined) {
+      if (corpo.tipo !== 'NORMAL' && corpo.tipo !== 'BOLSISTA') {
+        res.status(400).json({ mensagem: 'Tipo deve ser NORMAL ou BOLSISTA' });
+        return;
+      }
+    }
 
     const aluno = await Aluno.findByPk(id);
     if (!aluno) {
@@ -157,6 +169,7 @@ app.put('/alunos/:id', async (req, res) => {
     if (corpo.email !== undefined) camposAtualizados.email = corpo.email;
     if (corpo.matricula !== undefined) camposAtualizados.matricula = corpo.matricula;
     if (corpo.dataNascimento !== undefined) camposAtualizados.dataNascimento = corpo.dataNascimento;
+    if (corpo.tipo !== undefined) camposAtualizados.tipo = corpo.tipo;
     aluno.set(camposAtualizados);
     await aluno.save();
     console.log('atualizou aluno ' + id);
@@ -182,6 +195,48 @@ app.delete('/alunos/:id', async (req, res) => {
     await Aluno.destroy({ where: { id: id } });
     console.log('removeu aluno ' + id);
     res.status(204).send();
+  } catch (erro) {
+    console.error(erro);
+    res.status(500).json({ mensagem: 'Erro interno do servidor' });
+  }
+});
+
+app.post('/alunos/:id/mensalidade', async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ mensagem: 'Id deve ser um número inteiro positivo' });
+      return;
+    }
+    const aluno = await Aluno.findByPk(id);
+    if (!aluno) {
+      res.status(404).json({ mensagem: 'Aluno não encontrado' });
+      return;
+    }
+
+    let valor = 0;
+    if (aluno.tipo === 'NORMAL') {
+      valor = 800;
+    } else if (aluno.tipo === 'BOLSISTA') {
+      valor = 400;
+    } else {
+      res.status(400).json({ mensagem: 'Tipo de aluno desconhecido' });
+      return;
+    }
+
+    const hoje = new Date();
+    const mes = hoje.getMonth() + 1;
+    const competencia = hoje.getFullYear() + '-' + (mes < 10 ? '0' + mes : mes);
+
+    console.log('gerou mensalidade do aluno ' + id + ' valor ' + valor);
+    res.status(201).json({
+      alunoId: aluno.id,
+      nome: aluno.nome,
+      tipo: aluno.tipo,
+      competencia: competencia,
+      valor: valor,
+      status: 'GERADA',
+    });
   } catch (erro) {
     console.error(erro);
     res.status(500).json({ mensagem: 'Erro interno do servidor' });

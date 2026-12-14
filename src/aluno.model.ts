@@ -17,6 +17,7 @@ export const Aluno: any = sequelize.define(
     email: { type: DataTypes.STRING, allowNull: false, unique: true },
     matricula: { type: DataTypes.STRING, allowNull: false, unique: true },
     dataNascimento: { type: DataTypes.DATEONLY, allowNull: false, field: 'data_nascimento' },
+    tipo: { type: DataTypes.STRING, allowNull: false, defaultValue: 'NORMAL' },
   },
   { tableName: 'alunos', timestamps: true }
 );
