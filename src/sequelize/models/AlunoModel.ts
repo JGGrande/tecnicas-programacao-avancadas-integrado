@@ -1,15 +1,20 @@
-import dotenv from 'dotenv';
-import { Sequelize, DataTypes } from 'sequelize';
+import { DataTypes, Model, Optional } from 'sequelize';
+import { sequelize } from '../connection';
 
-dotenv.config();
+export interface AlunoAttributes {
+  id: number;
+  nome: string;
+  email: string;
+  matricula: string;
+  dataNascimento: string;
+  tipo: string;
+}
 
-export const sequelize = new Sequelize({
-  dialect: 'sqlite',
-  storage: process.env.DB_STORAGE || './database.sqlite',
-  logging: false,
-});
+export type AlunoCreationAttributes = Optional<AlunoAttributes, 'id' | 'tipo'>;
 
-export const Aluno: any = sequelize.define(
+export type AlunoRegistro = Model<AlunoAttributes, AlunoCreationAttributes>;
+
+export const AlunoModel = sequelize.define<AlunoRegistro>(
   'Aluno',
   {
     id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
